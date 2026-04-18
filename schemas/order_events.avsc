@@ -1,0 +1,68 @@
+{
+  "type": "record",
+  "name": "OrderEvent",
+  "namespace": "food.delivery",
+  "doc": "Order lifecycle events for food delivery platform.",
+  "fields": [
+
+    { "name": "schema_version", "type": "int", "default": 1 },
+
+    { "name": "event_id", "type": "string" },
+
+    {
+      "name": "event_time",
+      "type": { "type": "long", "logicalType": "timestamp-millis" }
+    },
+    {
+      "name": "ingest_time",
+      "type": { "type": "long", "logicalType": "timestamp-millis" }
+    },
+
+    { "name": "order_id", "type": "string" },
+    { "name": "restaurant_id", "type": "string" },
+    { "name": "zone_id", "type": "string" },
+
+    { "name": "customer_id", "type": ["null", "string"], "default": null 
+},
+
+    { "name": "courier_id", "type": ["null", "string"], "default": null },
+
+    {
+      "name": "event_type",
+      "type": {
+        "type": "enum",
+        "name": "OrderEventType",
+        "symbols": [
+          "ORDER_CREATED",
+          "RESTAURANT_ACCEPTED",
+          "PREP_STARTED",
+          "READY_FOR_PICKUP",
+          "PICKED_UP",
+          "DELIVERED",
+          "CANCELLED"
+        ]
+      }
+    },
+
+    { "name": "order_value", "type": ["null", "double"], "default": null 
+},
+
+    {
+      "name": "cancel_reason",
+      "type": [
+        "null",
+        {
+          "type": "enum",
+          "name": "CancelReason",
+          "symbols": [
+            "CUSTOMER",
+            "RESTAURANT",
+            "COURIER",
+            "SYSTEM"
+          ]
+        }
+      ],
+      "default": null
+    }
+  ]
+}

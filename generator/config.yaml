@@ -1,0 +1,31 @@
+simulation:
+  lunch_peak_multiplier: 2.5
+  dinner_peak_multiplier: 3.0
+  weekend_multiplier: 1.4
+
+zones:
+  zone_weights:
+    zone_1: 0.4
+    zone_2: 0.25
+    zone_3: 0.2
+    zone_4: 0.1
+    zone_5: 0.05
+
+  zone_centres:
+    zone_1: [40.4168, -3.7038]
+    zone_2: [40.4250, -3.7125]
+    zone_3: [40.4350, -3.7200]
+    zone_4: [40.4500, -3.7400]
+    zone_5: [40.4650, -3.7550]
+
+edge_cases:
+  late_event_probability: 0.1
+  max_late_seconds: 120
+
+  duplicate_probability: 0.05
+
+  missing_step_probability: 0.05
+
+  impossible_duration_probability: 0.03
+
+  courier_offline_mid_delivery_probability: 0.04

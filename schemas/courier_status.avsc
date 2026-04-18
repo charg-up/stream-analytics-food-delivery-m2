@@ -1,0 +1,45 @@
+{
+  "type": "record",
+  "name": "CourierEvent",
+  "namespace": "food.delivery",
+  "doc": "Courier operational status and availability events.",
+  "fields": [
+
+    { "name": "schema_version", "type": "int", "default": 1 },
+
+    { "name": "event_id", "type": "string" },
+
+    {
+      "name": "event_time",
+      "type": { "type": "long", "logicalType": "timestamp-millis" }
+    },
+    {
+      "name": "ingest_time",
+      "type": { "type": "long", "logicalType": "timestamp-millis" }
+    },
+
+    { "name": "courier_id", "type": "string" },
+    { "name": "zone_id", "type": "string" },
+
+    {
+      "name": "status",
+      "type": {
+        "type": "enum",
+        "name": "CourierStatus",
+        "symbols": [
+          "ONLINE",
+          "OFFLINE",
+          "IDLE",
+          "ASSIGNED",
+          "PICKING_UP",
+          "DELIVERING"
+        ]
+      }
+    },
+
+    { "name": "order_id", "type": ["null", "string"], "default": null },
+
+    { "name": "lat", "type": ["null", "double"], "default": null },
+    { "name": "lon", "type": ["null", "double"], "default": null }
+  ]
+}
