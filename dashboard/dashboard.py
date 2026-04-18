@@ -20,7 +20,6 @@ import pandas as pd
 import plotly.express as px
 import streamlit as st
 
-# ─── Config ──────────────────────────────────────────────────────────────
 STORAGE_ACCOUNT = os.getenv("AZURE_STORAGE_ACCOUNT", "iesstsabbadbab")
 STORAGE_KEY     = os.getenv("AZURE_STORAGE_KEY", "")
 CONTAINER       = os.getenv("AZURE_CONTAINER", "group-10-order")
@@ -36,7 +35,6 @@ st.markdown(f"<meta http-equiv='refresh' content='{REFRESH_SEC}'>",
             unsafe_allow_html=True)
 
 
-# ─── Azure Blob filesystem (cached once per session) ─────────────────────
 @st.cache_resource
 def get_fs():
     import adlfs
@@ -46,30 +44,34 @@ def get_fs():
     )
 
 
-# ─── Data loading ────────────────────────────────────────────────────────
 @st.cache_data(ttl=REFRESH_SEC)
 def load_parquet(sub_path: str) -> pd.DataFrame:
-    """Load all .parquet files from a directory, skipping _spark_metadata/."""
+    """Load all non-empty .parquet files from a directory, skipping metadata/in-progress writes."""
     if not STORAGE_KEY:
         return pd.DataFrame()
     try:
         fs = get_fs()
         base = f"{CONTAINER}/gold/{sub_path}"
 
-        # List only actual .parquet files (skip _spark_metadata/ and other noise)
-        parquet_files = [
-            f for f in fs.ls(base)
-            if f.endswith(".parquet")
-        ]
+        # List only .parquet files with size > 0 (skip _spark_metadata/ and in-flight writes)
+        parquet_files = []
+        for info in fs.ls(base, detail=True):
+            name = info.get("name", "")
+            size = info.get("size") or 0
+            if name.endswith(".parquet") and size > 0:
+                parquet_files.append(name)
 
         if not parquet_files:
             return pd.DataFrame()
 
-        # Read each parquet and concat
         dfs = []
         for pf in parquet_files:
-            with fs.open(pf, "rb") as fh:
-                dfs.append(pd.read_parquet(fh))
+            try:
+                with fs.open(pf, "rb") as fh:
+                    dfs.append(pd.read_parquet(fh))
+            except Exception:
+                # Skip files that can't be read (e.g. being written right now)
+                continue
 
         return pd.concat(dfs, ignore_index=True) if dfs else pd.DataFrame()
 
@@ -89,7 +91,6 @@ def last_n_minutes(df: pd.DataFrame, col: str, minutes: int = 30) -> pd.DataFram
     return df[df[col] >= cutoff]
 
 
-# ─── Header ──────────────────────────────────────────────────────────────
 left, right = st.columns([5, 1])
 with left:
     st.title("🍕 Real-Time Food Delivery · Live Dashboard")
@@ -109,7 +110,6 @@ if not STORAGE_KEY:
 
 st.divider()
 
-# ─── Top KPI row ─────────────────────────────────────────────────────────
 uc1 = last_n_minutes(load_parquet("uc1_orders_by_zone"), "window_start", 30)
 
 k1, k2, k3, k4 = st.columns(4)
@@ -123,7 +123,6 @@ k2.metric("GMV (30 min)",    f"€{total_gmv:,.0f}")
 k3.metric("Avg order value", f"€{avg_ord:,.2f}")
 k4.metric("Active zones",    f"{active_zones}")
 
-# ─── UC1 ─────────────────────────────────────────────────────────────────
 st.subheader("📊 UC1 · Orders & Revenue per Zone")
 if uc1.empty:
     st.info("⏳ Waiting for pipeline data (2-3 min for first windows to close).")
@@ -144,7 +143,6 @@ else:
                       color_discrete_sequence=["#7209B7"])
         st.plotly_chart(fig, use_container_width=True)
 
-# ─── UC2 ─────────────────────────────────────────────────────────────────
 st.subheader("⚖️ UC2 · Courier Supply vs. Demand Imbalance (stream-stream join)")
 uc2 = last_n_minutes(load_parquet("uc2_imbalance"), "window_start", 30)
 
@@ -176,7 +174,6 @@ else:
                                          "available_couriers": "#2A9D8F"})
         st.plotly_chart(fig, use_container_width=True)
 
-# ─── UC3 ─────────────────────────────────────────────────────────────────
 st.subheader("⏱️ UC3 · Delivery SLA Monitoring")
 uc3 = load_parquet("uc3_sla")
 
@@ -198,7 +195,6 @@ else:
                       annotation_text="SLA 45 min")
         st.plotly_chart(fig, use_container_width=True)
 
-# ─── UC4 ─────────────────────────────────────────────────────────────────
 st.subheader("🚨 UC4 · Anomaly Detection")
 uc4 = load_parquet("uc4_anomalies")
 
@@ -218,7 +214,6 @@ else:
     with c2:
         st.dataframe(uc4, use_container_width=True, height=320)
 
-# ─── UC5 ─────────────────────────────────────────────────────────────────
 st.subheader("📈 UC5 · Cancellation Rate (5-min sliding)")
 uc5 = last_n_minutes(load_parquet("uc5_cancel_rate"), "window_start", 30)
 
